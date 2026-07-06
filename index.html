@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="翻页时钟">
+<title>Y2K 梦境翻页时钟</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  :root{
+    /* 千禧年未来幻想 · 彩色梦境配色 */
+    --sky-1:#ffd6ec;   /* 粉 */
+    --sky-2:#c7b8ff;   /* 薰衣草紫蓝 */
+    --sky-3:#a7e8ff;   /* 天空蓝 */
+    --sea-1:#7fd8e8;   /* 浅海青 */
+    --sea-2:#4aa8d8;   /* 深海蓝 */
+    --sun:  #fff2b0;   /* 浅黄太阳 */
+    --card-top:#fbf4ff;    /* 卡片顶：白粉 */
+    --card-mid:#f1eaff;    /* 卡片中缝：过渡 */
+    --card-bot:#e8def9;    /* 卡片底：淡薰衣草 */
+    --digit:#5b4b8a;       /* 梦紫墨 */
+    --accent:#ff9ecd;      /* 糖果粉 */
+    --accent2:#ffe08a;     /* 奶黄 */
+    --glass:rgba(255,255,255,0.28);
+    --seam:rgba(120,100,170,0.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:"Trebuchet MS","PingFang SC","Microsoft YaHei",sans-serif;cursor:default;}
+
+  /* ===== 梦境场景背景 ===== */
+  .scene{position:fixed;inset:0;overflow:hidden;
+    background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 34%,var(--sky-3) 55%,var(--sea-1) 62%,var(--sea-2) 100%);}
+
+  /* 太阳/月晕 */
+  .sun{position:absolute;left:50%;top:22%;width:26vw;height:26vw;transform:translate(-50%,-50%);
+    border-radius:50%;background:radial-gradient(circle,var(--sun) 0%,rgba(255,242,176,0.7) 40%,rgba(255,220,240,0.15) 70%,transparent 75%);
+    box-shadow:0 0 120px 40px rgba(255,240,180,0.5);animation:pulse 8s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+
+  /* 飘浮的云 */
+  .cloud{position:absolute;background:rgba(255,255,255,0.75);border-radius:50%;filter:blur(6px);opacity:0.8;}
+  .c1{width:20vw;height:7vw;left:-25vw;top:14%;animation:float1 46s linear infinite;
+      box-shadow:8vw 1vw 0 -1vw rgba(255,255,255,0.7),16vw 0.5vw 0 -1.5vw rgba(255,255,255,0.6);}
+  .c2{width:14vw;height:5vw;left:-25vw;top:30%;animation:float1 66s linear infinite;animation-delay:-20s;opacity:0.6;
+      box-shadow:6vw 1vw 0 -1vw rgba(255,255,255,0.6);}
+  @keyframes float1{to{transform:translateX(150vw);}}
+
+  /* 海面高光波纹 */
+  .sea{position:absolute;left:0;right:0;bottom:0;height:38%;overflow:hidden;}
+  .shimmer{position:absolute;inset:0;
+    background:
+      radial-gradient(60% 8px at 50% 6%,rgba(255,255,255,0.55),transparent 70%),
+      repeating-linear-gradient(180deg,transparent 0 18px,rgba(255,255,255,0.10) 18px 20px);
+    animation:sea 6s ease-in-out infinite;}
+  @keyframes sea{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+  .sunpath{position:absolute;left:50%;top:0;width:16vw;height:100%;transform:translateX(-50%);
+    background:linear-gradient(180deg,rgba(255,242,176,0.6),transparent 80%);filter:blur(4px);
+    animation:sea 5s ease-in-out infinite;}
+
+  /* 热带鱼在海里游 */
+  .fishlayer{position:absolute;left:0;right:0;top:58%;bottom:0;z-index:4;overflow:hidden;pointer-events:none;}
+  .fish{position:absolute;left:0;will-change:transform;opacity:0.96;
+    filter:drop-shadow(0 6px 8px rgba(15,55,85,0.4));}
+  .fish svg{display:block;width:var(--w,9vw);height:auto;}
+  .fish .tailwag{transform-box:fill-box;transform-origin:right center;animation:wag var(--wg,0.5s) ease-in-out infinite;}
+  @keyframes wag{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+
+  /* 水草 */
+  .weedlayer{position:absolute;left:0;right:0;bottom:0;height:0;z-index:5;pointer-events:none;}
+  .weed{position:absolute;bottom:-1vh;transform-origin:bottom center;
+    animation:weedsway var(--wd,6s) ease-in-out infinite;animation-delay:var(--wdl,0s);
+    filter:drop-shadow(0 4px 8px rgba(15,60,70,0.35));}
+  .weed svg{display:block;height:var(--wh,26vh);width:auto;}
+  @keyframes weedsway{0%,100%{transform:translateX(-50%) rotate(-4deg)}50%{transform:translateX(-50%) rotate(4deg)}}
+
+  /* 气泡 */
+  .bubblelayer{position:absolute;left:0;right:0;top:58%;bottom:0;z-index:5;overflow:hidden;pointer-events:none;}
+  .bubble{position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%,rgba(255,255,255,0.85),rgba(255,255,255,0.12) 62%,rgba(255,255,255,0.03));
+    box-shadow:inset 0 0 4px rgba(255,255,255,0.55);}
+
+  /* 前景水汽/光斑 */
+  .haze{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,0.25),transparent 45%);}
+  .bokeh{position:absolute;border-radius:50%;background:rgba(255,255,255,0.5);filter:blur(2px);pointer-events:none;
+    animation:rise 14s linear infinite;}
+
+  /* ===== 时钟 ===== */
+  .stage{position:relative;z-index:6;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .clock{display:flex;align-items:center;justify-content:center;gap:min(2vw,30px);
+    filter:drop-shadow(0 30px 40px rgba(70,50,120,0.4));}
+  .group{display:flex;gap:min(0.9vw,14px);}
+  .colon{align-self:center;font-size:min(8vw,130px);color:#fff;font-weight:700;padding-bottom:1vh;
+    text-shadow:0 0 20px var(--accent),0 4px 8px rgba(90,60,140,0.5);animation:blink 2s ease-in-out infinite;}
+  @keyframes blink{0%,45%{opacity:0.95}55%,100%{opacity:0.35}}
+
+  .flip{position:relative;width:min(14vw,210px);height:min(20vw,290px);
+    font-size:min(16vw,230px);line-height:min(20vw,290px);border-radius:min(1.4vw,22px);
+    perspective:1200px;background:var(--card-bot);}
+  .flip .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden;display:flex;justify-content:center;
+    color:var(--digit);text-shadow:0 1px 0 #fff;}
+  .flip .half span{display:block;width:100%;text-align:center;font-weight:800;letter-spacing:-0.02em;}
+  .top{top:0;align-items:flex-start;border-radius:min(1.4vw,22px) min(1.4vw,22px) 0 0;
+    background:linear-gradient(180deg,var(--card-top),var(--card-mid));border-bottom:1px solid var(--seam);}
+  .bottom{bottom:0;align-items:flex-end;border-radius:0 0 min(1.4vw,22px) min(1.4vw,22px);
+    background:linear-gradient(180deg,var(--card-mid),var(--card-bot));box-shadow:inset 0 6px 14px rgba(120,90,180,0.07);}
+  .bottom span{transform:translateY(0);}
+  .flip::after{content:"";position:absolute;top:calc(50% - 1px);left:0;width:100%;height:2px;z-index:6;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent);}
+  .flip::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:7;
+    box-shadow:inset 0 2px 4px rgba(255,255,255,0.7),inset 0 -6px 14px rgba(120,90,180,0.25),
+    0 3px 0 #c3aee8,0 0 0 2px rgba(255,255,255,0.35);}
+  .flip .fold{position:absolute;left:0;top:0;width:100%;height:50%;transform-origin:bottom;transform-style:preserve-3d;z-index:8;visibility:hidden;}
+  .flip .fold .face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;display:flex;justify-content:center;align-items:flex-start;
+    border-radius:min(1.4vw,22px) min(1.4vw,22px) 0 0;background:linear-gradient(180deg,var(--card-top),var(--card-mid));
+    color:var(--digit);text-shadow:0 1px 0 #fff;}
+  .flip .fold .back{transform:rotateX(180deg);align-items:flex-end;border-radius:0 0 min(1.4vw,22px) min(1.4vw,22px);
+    background:linear-gradient(180deg,var(--card-mid),var(--card-bot));}
+  .flip .fold .back span{transform:translateY(0);}
+  .flip .fold span{display:block;width:100%;text-align:center;font-weight:800;}
+  .flip.flipping .fold{visibility:visible;animation:foldDown 0.6s cubic-bezier(0.4,0,0.2,1) forwards;}
+  @keyframes foldDown{0%{transform:rotateX(0)}100%{transform:rotateX(-180deg)}}
+  .flip.flipping .fold .face{animation:sf 0.6s forwards}
+  .flip.flipping .fold .back{animation:sb 0.6s forwards}
+  @keyframes sf{0%{filter:brightness(1)}100%{filter:brightness(0.78)}}
+  @keyframes sb{0%{filter:brightness(0.7)}100%{filter:brightness(1)}}
+
+  .title{position:relative;z-index:6;margin-bottom:2.5vh;color:#fff;font-size:min(2vw,26px);letter-spacing:0.4em;
+    text-transform:uppercase;text-shadow:0 2px 12px rgba(90,60,140,0.6);}
+  .date{position:relative;z-index:6;margin-top:2.6vh;color:#fff;opacity:0.9;font-size:min(1.7vw,22px);letter-spacing:0.3em;
+    text-shadow:0 2px 10px rgba(90,60,140,0.6);}
+
+  /* ===== 控制栏 ===== */
+  .panel{position:fixed;bottom:2.4vh;left:50%;transform:translateX(-50%);z-index:20;
+    display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:40px;
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,0.5);box-shadow:0 10px 30px rgba(80,60,130,0.25);
+    transition:opacity 0.5s;flex-wrap:wrap;justify-content:center;max-width:94vw;}
+  .panel.hide{opacity:0;pointer-events:none;}
+  .btn{border:none;cursor:pointer;font:inherit;font-size:14px;color:#5b4b8a;font-weight:700;
+    padding:9px 16px;border-radius:30px;background:rgba(255,255,255,0.65);transition:all 0.25s;white-space:nowrap;}
+  .btn:hover{background:#fff;transform:translateY(-2px);}
+  .btn.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 14px rgba(255,150,200,0.5);}
+  .sep{width:1px;height:22px;background:rgba(255,255,255,0.6);margin:0 2px;}
+  .cd-input{border:none;border-radius:20px;padding:8px 10px;width:56px;text-align:center;font:inherit;
+    font-weight:700;color:#5b4b8a;background:rgba(255,255,255,0.8);}
+  .cd-input:focus{outline:2px solid var(--accent);}
+  .lbl{color:#5b4b8a;font-weight:700;font-size:13px;}
+  .vol{-webkit-appearance:none;appearance:none;width:74px;height:6px;border-radius:6px;cursor:pointer;
+    background:rgba(255,255,255,0.8);outline:none;}
+  .vol::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 2px 6px rgba(255,150,200,0.6);cursor:pointer;}
+  .vol::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer;}
+
+  .flash .flip{animation:done 2s ease-in-out infinite;}
+  @keyframes done{0%,100%{opacity:1}50%{opacity:0.5}}
+
+  /* ===== 壁纸 ===== */
+  .wallpaper{position:absolute;inset:0;z-index:2;display:none;
+    background-size:cover;background-position:center;background-repeat:no-repeat;}
+  .scene.wp-active .sun,.scene.wp-active .cloud,.scene.wp-active .sea,.scene.wp-active .haze,
+  .scene.wp-active .fishlayer,.scene.wp-active .weedlayer,.scene.wp-active .bubblelayer,
+  .scene.wp-active .bokeh{display:none;}
+  /* 壁纸缩略图 */
+  .wpthumbs{display:flex;gap:6px;align-items:center;}
+  .wpthumb{position:relative;width:36px;height:26px;border-radius:8px;cursor:pointer;flex:0 0 auto;
+    background-size:cover;background-position:center;background-color:rgba(255,255,255,0.7);
+    display:flex;align-items:center;justify-content:center;font-size:15px;color:#5b4b8a;
+    border:2px solid rgba(255,255,255,0.6);transition:transform 0.2s;}
+  .wpthumb:hover{transform:translateY(-2px);}
+  .wpthumb.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,158,205,0.55);}
+  .wpthumb .del{position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;
+    background:#ff5a7a;color:#fff;font-size:12px;line-height:15px;text-align:center;display:none;border:1px solid #fff;}
+  .wpthumb:hover .del{display:block;}
+
+  /* ===== 装订孔（复古日历用） ===== */
+  .binding{display:none;position:absolute;top:5%;left:0;width:100%;justify-content:center;gap:26%;z-index:9;pointer-events:none;}
+  .binding i{width:min(1.5vw,18px);height:min(1.5vw,18px);border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#fff8ec,#d8c69a 55%,#9c8858);
+    box-shadow:inset 0 1px 3px rgba(80,60,20,0.6),0 1px 0 rgba(255,255,255,0.5);}
+
+  /* ===== 样式：模拟玻璃 ===== */
+  .clock.glass{filter:none;}
+  .clock.glass .flip{background:rgba(255,255,255,0.10);}
+  .clock.glass .top,.clock.glass .fold .face{
+    background:linear-gradient(180deg,rgba(255,255,255,0.30),rgba(255,255,255,0.12));
+    backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);}
+  .clock.glass .bottom,.clock.glass .fold .back{
+    background:linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.06));
+    backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);}
+  .clock.glass .half span,.clock.glass .fold span{
+    color:#fff;text-shadow:0 0 14px rgba(255,255,255,0.75),0 2px 6px rgba(40,30,70,0.35);}
+  .clock.glass .flip::before{box-shadow:inset 0 1px 2px rgba(255,255,255,0.75),
+    inset 0 -3px 10px rgba(255,255,255,0.12),0 0 0 1.5px rgba(255,255,255,0.4),0 12px 30px rgba(30,20,60,0.35);}
+  .clock.glass .flip::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent);}
+
+  /* ===== 样式：像素游戏 ===== */
+  .clock.pixel{--card-top:#7be0b0;--card-mid:#4fce9a;--card-bot:#33b585;--digit:#20203a;}
+  .clock.pixel .flip{border-radius:0;background:var(--card-bot);
+    font-family:'Press Start 2P','Courier New',monospace;font-size:min(12.5vw,180px);}
+  .clock.pixel .top,.clock.pixel .fold .face{background:var(--card-top);border-radius:0;}
+  .clock.pixel .bottom,.clock.pixel .fold .back{background:var(--card-bot);border-radius:0;}
+  .clock.pixel .half span,.clock.pixel .fold span{color:var(--digit);
+    text-shadow:3px 3px 0 rgba(0,0,0,0.18);font-weight:400;}
+  .clock.pixel .flip::before{border-radius:0;
+    box-shadow:inset 0 0 0 4px #20203a,8px 8px 0 rgba(32,32,58,0.5);}
+  .clock.pixel .flip::after{background:#20203a;height:4px;}
+
+  /* ===== 每种样式的专属背景 ===== */
+  body.sty-glass .scene{background:linear-gradient(180deg,#cfe0ff 0%,#9fc0f0 34%,#7fd0e8 55%,#4aa8d8 62%,#245f92 100%);}
+  body.sty-pixel .scene{background:linear-gradient(180deg,#241a46 0%,#5a2a86 36%,#b23a8e 62%,#ff7a59 100%);}
+
+  /* ===== 像素桌宠猫 ===== */
+  .pet{position:fixed;left:0;top:0;z-index:12;width:72px;height:72px;image-rendering:pixelated;cursor:pointer;will-change:transform;}
+  .pet .petbody{width:100%;height:100%;}
+  .pet svg{width:100%;height:100%;display:block;}
+  .pet.hidden{display:none;}
+  .pet.walking .petbody{animation:petbob 0.3s steps(2,jump-none) infinite;}
+  @keyframes petbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .pet .legf,.pet .legb{transform-box:fill-box;transform-origin:50% 12%;}
+  .pet.walking .legf{animation:legf 0.3s steps(2,jump-both) infinite;}
+  .pet.walking .legb{animation:legb 0.3s steps(2,jump-both) infinite;}
+  @keyframes legf{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
+  @keyframes legb{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+  .pet .tail{transform-box:fill-box;transform-origin:100% 60%;animation:petTail 0.7s ease-in-out infinite;}
+  @keyframes petTail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(12deg)}}
+  .pet.jump .petbody{animation:petJump 0.5s ease;}
+  @keyframes petJump{0%{transform:translateY(0)}35%{transform:translateY(-16px)}70%{transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="scene">
+    <div class="wallpaper" id="wallpaper"></div>
+    <div class="sun"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+
+    <!-- 水草 -->
+    <div class="weedlayer" id="weedlayer"></div>
+    <!-- 热带鱼 -->
+    <div class="fishlayer" id="fishlayer"></div>
+    <!-- 气泡 -->
+    <div class="bubblelayer" id="bubblelayer"></div>
+
+    <!-- 海 -->
+    <div class="sea"><div class="sunpath"></div><div class="shimmer"></div></div>
+    <div class="haze"></div>
+
+    <!-- 时钟舞台 -->
+    <div class="stage">
+      <div class="title" id="title">DREAM CLOCK</div>
+      <div class="clock" id="clock">
+        <div class="group" id="hours"></div>
+        <div class="colon">:</div>
+        <div class="group" id="minutes"></div>
+        <div class="colon">:</div>
+        <div class="group" id="seconds"></div>
+      </div>
+      <div class="date" id="date"></div>
+    </div>
+  </div>
+
+  <!-- 控制栏 -->
+  <div class="panel" id="panel">
+    <button class="btn on" id="mClock">🕒 时钟</button>
+    <button class="btn" id="mCd">⏳ 倒计时</button>
+    <span class="cd-controls" style="display:none;align-items:center;gap:6px;">
+      <input class="cd-input" id="cdM" type="number" min="0" max="999" value="10"><span class="lbl">分</span>
+      <input class="cd-input" id="cdS" type="number" min="0" max="59" value="0"><span class="lbl">秒</span>
+      <button class="btn" id="cdStart">开始</button>
+      <button class="btn" id="cdReset">重置</button>
+    </span>
+    <span class="sep"></span>
+    <span class="lbl">🔊</span>
+    <button class="btn" id="sEfire">⚡ 电子篝火</button>
+    <input class="vol" id="vol" type="range" min="0" max="100" value="60" title="音量">
+    <span class="sep"></span>
+    <span class="lbl">样式</span>
+    <button class="btn on" id="stDream">🌙 梦境</button>
+    <button class="btn" id="stGlass">🧊 玻璃</button>
+    <button class="btn" id="stPixel">👾 像素</button>
+    <span class="sep"></span>
+    <span class="lbl">🖼</span>
+    <div class="wpthumbs" id="wpThumbs">
+      <div class="wpthumb wpdefault sel" data-id="0" title="默认梦境场景">🌊</div>
+    </div>
+    <button class="btn" id="wpAdd">＋添加壁纸</button>
+    <input type="file" id="wpFile" accept="image/*" multiple hidden>
+    <button class="btn" id="wpCycle">🔁 轮播</button>
+    <span class="sep"></span>
+    <button class="btn on" id="petToggle">🐱 桌宠</button>
+    <button class="btn" id="fs">⛶ 全屏</button>
+  </div>
+
+<script>
+/* ============ 翻页时钟核心 ============ */
+function makeFlip(){
+  const el=document.createElement('div');el.className='flip';
+  el.innerHTML=`<div class="binding"><i></i><i></i></div>
+    <div class="half top"><span>0</span></div><div class="half bottom"><span>0</span></div>
+    <div class="fold"><div class="face"><span>0</span></div><div class="face back"><span>0</span></div></div>`;
+  el._cur='0';return el;
+}
+function makeGroup(c){const a=makeFlip(),b=makeFlip();c.appendChild(a);c.appendChild(b);return[a,b];}
+const h=makeGroup(hours),m=makeGroup(minutes),s=makeGroup(seconds);
+const cards=[...h,...m,...s];
+function setDigit(card,val){
+  if(card._cur===val)return;const prev=card._cur;card._cur=val;
+  const top=card.querySelector('.top span'),bottom=card.querySelector('.bottom span');
+  const face=card.querySelector('.fold .face:not(.back) span'),back=card.querySelector('.fold .back span');
+  top.textContent=val;face.textContent=prev;back.textContent=val;bottom.textContent=prev;
+  card.classList.remove('flipping');void card.offsetWidth;card.classList.add('flipping');
+  setTimeout(()=>{bottom.textContent=val;card.classList.remove('flipping');},600);
+}
+function render(hh,mm,ss){
+  setDigit(h[0],hh[0]);setDigit(h[1],hh[1]);
+  setDigit(m[0],mm[0]);setDigit(m[1],mm[1]);
+  setDigit(s[0],ss[0]);setDigit(s[1],ss[1]);
+}
+const days=['周日','周一','周二','周三','周四','周五','周六'];
+
+/* ============ 模式：时钟 / 倒计时 ============ */
+let mode='clock', cdRemain=0, cdRunning=false, cdEnd=0;
+const clockEl=document.getElementById('clock');
+
+function loop(){
+  if(mode==='clock'){
+    const n=new Date();
+    render(String(n.getHours()).padStart(2,'0'),String(n.getMinutes()).padStart(2,'0'),String(n.getSeconds()).padStart(2,'0'));
+    const y=n.getFullYear(),mo=String(n.getMonth()+1).padStart(2,'0'),d=String(n.getDate()).padStart(2,'0');
+    date.textContent=`${y} · ${mo} · ${d}  ${days[n.getDay()]}`;
+    title.textContent='DREAM CLOCK';
+  }else{
+    let r;
+    if(cdRunning){
+      r=Math.ceil((cdEnd-Date.now())/1000);              // ceil：每个数字显示满一整秒，起止不跳秒
+      if(r<=0){r=0;cdRunning=false;cdRemain=0;clockEl.classList.add('flash');}  // 结束后停在 0
+    }else{
+      r=cdRemain;
+    }
+    const hh=Math.floor(r/3600),mm=Math.floor(r%3600/60),ss=r%60;
+    render(String(hh).padStart(2,'0'),String(mm).padStart(2,'0'),String(ss).padStart(2,'0'));
+    title.textContent='COUNTDOWN';
+    date.textContent=clockEl.classList.contains('flash')?'⏰ 时间到！':(cdRunning?'倒计时进行中…':'倒计时已就绪');
+  }
+}
+setInterval(loop,250);loop();
+
+/* 模式切换 UI */
+const mClock=document.getElementById('mClock'),mCd=document.getElementById('mCd');
+const cdCtrl=document.querySelector('.cd-controls');
+mClock.onclick=()=>{mode='clock';cdRunning=false;clockEl.classList.remove('flash');
+  mClock.classList.add('on');mCd.classList.remove('on');cdCtrl.style.display='none';};
+mCd.onclick=()=>{mode='countdown';mCd.classList.add('on');mClock.classList.remove('on');
+  cdCtrl.style.display='inline-flex';setCd();};
+function setCd(){cdRemain=(+cdM.value||0)*60+(+cdS.value||0);cdRunning=false;clockEl.classList.remove('flash');loop();}
+cdM.oninput=setCd;cdS.oninput=setCd;
+document.getElementById('cdStart').onclick=()=>{
+  if(cdRemain<=0)setCd();if(cdRemain<=0)return;
+  clockEl.classList.remove('flash');cdEnd=Date.now()+cdRemain*1000;cdRunning=true;ensureAudio();loop();};
+document.getElementById('cdReset').onclick=()=>{setCd();};
+
+/* ============ 背景音（纯 Web Audio 合成，无需本地文件，iPad/手机可用） ============ */
+// 电子篝火：滤波噪声 + 随机爆裂声。全程实时合成，不依赖任何音频文件。
+let ac=null,synthMaster=null,fireNodes=[],fireTimer=null;
+let sndVol=0.6;
+function ensureAC(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+  synthMaster=ac.createGain();synthMaster.gain.value=sndVol;synthMaster.connect(ac.destination);}
+  if(ac.state==='suspended')ac.resume();}
+function startEfire(){
+  ensureAC();synthMaster.gain.value=sndVol;
+  const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*2,sr),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;
+  const g=ac.createGain();g.gain.value=0.28;
+  src.connect(lp);lp.connect(g);g.connect(synthMaster);src.start();
+  fireNodes=[src,lp,g];
+  fireTimer=setInterval(()=>{if(Math.random()<0.5){const o=ac.createOscillator();o.type='triangle';
+    o.frequency.value=400+Math.random()*1600;const cg=ac.createGain();cg.gain.value=0.0001;
+    o.connect(cg);cg.connect(synthMaster);const now=ac.currentTime;
+    cg.gain.setValueAtTime(0.0001,now);cg.gain.exponentialRampToValueAtTime(0.12+Math.random()*0.2,now+0.005);
+    cg.gain.exponentialRampToValueAtTime(0.0001,now+0.08+Math.random()*0.1);
+    o.start(now);o.stop(now+0.25);}},140);
+}
+function stopEfire(){clearInterval(fireTimer);fireTimer=null;
+  fireNodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});fireNodes=[];}
+
+let activeSound=null;
+function stopSound(){stopEfire();document.getElementById('sEfire').classList.remove('on');activeSound=null;}
+function ensureAudio(){}   // 兼容倒计时里的旧调用
+document.getElementById('sEfire').onclick=()=>{
+  if(activeSound==='sEfire'){stopSound();return;}    // 再点一次关闭
+  stopSound();startEfire();
+  document.getElementById('sEfire').classList.add('on');activeSound='sEfire';
+};
+// 音量滑条（控制合成音）
+const volEl=document.getElementById('vol');
+if(volEl){volEl.oninput=()=>{sndVol=volEl.value/100;if(synthMaster)synthMaster.gain.value=sndVol;
+  try{localStorage.setItem('dc_vol',volEl.value);}catch(e){}};
+  try{const sv=localStorage.getItem('dc_vol');if(sv!==null){volEl.value=sv;sndVol=sv/100;}}catch(e){}}
+
+/* ============ 全屏 & 控制栏自动隐藏 ============ */
+document.getElementById('fs').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen();};
+document.addEventListener('dblclick',e=>{if(e.target.closest('.panel'))return;
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen();});
+const panel=document.getElementById('panel');let hideT;
+function wake(){panel.classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>panel.classList.add('hide'),3500);}
+document.addEventListener('mousemove',wake);
+document.addEventListener('touchstart',wake,{passive:true});   // 移动端触摸唤醒控制栏
+document.addEventListener('pointerdown',wake);
+wake();
+
+/* 自适应缩放：整块时钟按屏幕宽高等比缩放，手机/平板竖屏也不会溢出 */
+function fitClock(){
+  clockEl.style.transform='scale(1)';
+  const r=clockEl.getBoundingClientRect();
+  if(!r.width)return;
+  const s=Math.min(1,(innerWidth*0.94)/r.width,(innerHeight*0.62)/r.height);
+  clockEl.style.transform='scale('+s+')';
+}
+addEventListener('resize',fitClock);
+addEventListener('orientationchange',()=>setTimeout(fitClock,300));
+setTimeout(fitClock,60);
+
+/* ============ 水草生成 ============ */
+function weedSVG(c1,c2){
+  return `<svg viewBox="0 0 120 320" preserveAspectRatio="xMidYMax meet">
+    <path d="M60 320 C38 258 82 214 54 158 C32 114 72 70 58 18" stroke="${c1}" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M60 320 C82 262 44 220 74 164 C94 122 56 78 72 30" stroke="${c2}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M60 320 C54 262 70 226 60 184 C50 142 66 108 60 74" stroke="${c1}" stroke-width="6.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+    <path d="M60 320 C40 270 30 236 46 200" stroke="${c2}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>
+  </svg>`;
+}
+(function makeWeeds(){
+  const greens=[['#2f8f6a','#48c99a'],['#2a9d8f','#4fd0bd'],['#3f7d5a','#5aa06a'],
+                ['#1f9e72','#3ad6a0'],['#5a9e3a','#84c85a']];
+  const box=document.getElementById('weedlayer');
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  // 两侧密、中间稀（别挡时钟），沿底边铺开
+  const spots=[3,9,15,22,30,70,78,85,91,97];
+  spots.forEach((left,i)=>{
+    const w=document.createElement('div');w.className='weed';
+    const edge=Math.abs(left-50)/50;              // 越靠边越高
+    const h=rnd(16,24)+edge*10;                   // 16~34vh
+    w.style.setProperty('--wh',h.toFixed(1)+'vh');
+    w.style.setProperty('--wd',rnd(4.5,8).toFixed(1)+'s');
+    w.style.setProperty('--wdl',(-rnd(0,5)).toFixed(1)+'s');
+    w.style.left=left+'%';w.style.transform='translateX(-50%) rotate(-4deg)';
+    w.style.opacity=(0.8+Math.random()*0.2).toFixed(2);
+    const g=greens[i%greens.length];
+    w.innerHTML=weedSVG(g[0],g[1]);
+    box.appendChild(w);
+  });
+})();
+
+/* ============ 热带鱼生成 ============ */
+// 神仙鱼：三角形高身、长背鳍/臀鳍、飘带腹鳍。朝右（头在右、尾在左），朝左用 scaleX(-1) 翻转
+function fishSVG(body,fin,stripe,id){
+  const bodyPath="M140 90 C120 56 98 46 80 56 C69 63 67 117 80 124 C98 134 120 124 140 90 Z";
+  return `<svg viewBox="0 0 160 190" preserveAspectRatio="xMidYMid meet">
+    <defs><clipPath id="b${id}"><path d="${bodyPath}"/></clipPath></defs>
+    <!-- 背鳍 -->
+    <path d="M114 56 C94 20 62 6 50 16 C60 44 88 62 106 64 Z" fill="${fin}"/>
+    <!-- 臀鳍 -->
+    <path d="M114 124 C94 160 62 174 50 164 C60 136 88 118 106 116 Z" fill="${fin}"/>
+    <!-- 尾鳍（摆动） -->
+    <g class="tailwag">
+      <path d="M86 90 C64 76 48 62 40 66 C48 80 48 100 40 114 C48 118 64 104 86 90 Z" fill="${fin}"/>
+    </g>
+    <!-- 身体 -->
+    <path d="${bodyPath}" fill="${body}"/>
+    <!-- 竖条纹（裁剪进身体） -->
+    <g clip-path="url(#b${id})">
+      <rect x="96" y="38" width="10" height="110" fill="${stripe}" opacity="0.5"/>
+      <rect x="115" y="38" width="10" height="110" fill="${stripe}" opacity="0.42"/>
+      <rect x="131" y="38" width="8" height="110" fill="${stripe}" opacity="0.32"/>
+    </g>
+    <!-- 飘带腹鳍 -->
+    <path d="M100 120 C97 148 93 164 86 182" stroke="${fin}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M109 118 C107 145 104 160 99 176" stroke="${fin}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <!-- 眼睛（靠头部/右侧） -->
+    <circle cx="122" cy="82" r="6" fill="#fff"/>
+    <circle cx="124" cy="82" r="3.2" fill="#2a3350"/>
+  </svg>`;
+}
+(function makeFish(){
+  const palette=[
+    ['#ff8a3d','#e8620e','#fff0d6'], // 落日橙
+    ['#ffd23f','#f0a500','#fff7d6'], // 金黄
+    ['#2ec4e6','#127fa8','#d6f6ff'], // 湖蓝
+    ['#8b5cff','#5a2fd0','#ede6ff'], // 电光紫
+    ['#ff5fa2','#d61f6f','#ffd9e8'], // 桃红
+    ['#2ee6a6','#12a06e','#d6fff0'], // 荧光薄荷
+    ['#ff4d5a','#d61f3a','#ffdada'], // 珊瑚红
+    ['#5ce0d0','#1fa89a','#dafffb'], // 蒂芙尼青
+    ['#c86bff','#8a2fd0','#f3e6ff'], // 紫罗兰
+    ['#a8e030','#6fa010','#f2ffd6'], // 柠檬绿
+  ];
+  const layer=document.getElementById('fishlayer');
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  // 打乱调色板，循环取色 → 10 种颜色都出现、相邻不重复
+  const bag=palette.slice();
+  for(let k=bag.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[bag[k],bag[j]]=[bag[j],bag[k]];}
+  const COUNT=14;
+  for(let i=0;i<COUNT;i++){
+    const f=document.createElement('div');f.className='fish';
+    const c=bag[i%bag.length];
+    const big=Math.random()<0.3;          // 约三成大鱼
+    const w=big?rnd(12,17):rnd(4,8);      // 体型差距拉大
+    const top=rnd(2,82);                  // 在海层内的竖直位置 %
+    const dur=big?rnd(28,42):rnd(14,26);  // 大鱼游得慢
+    const dir=Math.random()<0.5?1:-1;     // 1=向右游 -1=向左游
+    f.style.setProperty('--w',w.toFixed(1)+'vw');
+    f.style.setProperty('--wg',(big?rnd(0.6,0.95):rnd(0.35,0.55)).toFixed(2)+'s');
+    f.style.top=top.toFixed(1)+'%';
+    f.style.opacity=(0.8+Math.random()*0.2).toFixed(2);
+    f.innerHTML=fishSVG(c[0],c[1],c[2],i);
+    layer.appendChild(f);
+    const face=dir===1?1:-1;              // 朝向：向右游=朝右(1)
+    const from=dir===1?'-22vw':'122vw';
+    const to  =dir===1?'122vw':'-22vw';
+    const bob =rnd(2,5);
+    f.animate([
+      {transform:`translate(${from},0) scaleX(${face})`},
+      {transform:`translate(50vw,${bob}vh) scaleX(${face})`},
+      {transform:`translate(${to},0) scaleX(${face})`}
+    ],{duration:dur*1000,iterations:Infinity,delay:-rnd(0,dur)*1000,easing:'ease-in-out'});
+  }
+})();
+
+/* ============ 上升气泡 ============ */
+(function bubbles(){
+  const layer=document.getElementById('bubblelayer');
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  setInterval(()=>{
+    const b=document.createElement('div');b.className='bubble';
+    const s=rnd(5,18);b.style.width=b.style.height=s.toFixed(0)+'px';
+    b.style.left=rnd(2,98).toFixed(1)+'%';b.style.bottom='0';
+    b.style.opacity=(0.4+Math.random()*0.4).toFixed(2);
+    layer.appendChild(b);
+    const dx=rnd(-3,3),rise=rnd(28,42);
+    b.animate([
+      {transform:'translate(0,0) scale(0.6)',opacity:0},
+      {opacity:0.75,offset:0.15},
+      {transform:`translate(${dx}vw,-${rise}vh) scale(1)`,opacity:0}
+    ],{duration:rnd(5000,9000),easing:'ease-in'}).onfinish=()=>b.remove();
+  },420);
+})();
+
+/* ============ 漂浮光斑 ============ */
+const scene=document.querySelector('.scene');
+setInterval(()=>{const b=document.createElement('div');b.className='bokeh';
+  const sz=4+Math.random()*14;b.style.width=b.style.height=sz+'px';b.style.left=Math.random()*100+'vw';
+  b.style.bottom='-20px';b.style.opacity=0.3+Math.random()*0.4;
+  b.animate([{transform:'translateY(0)',opacity:0},{opacity:0.6,offset:0.2},{transform:`translateY(-${60+Math.random()*30}vh)`,opacity:0}],
+    {duration:9000+Math.random()*6000,easing:'ease-out'}).onfinish=()=>b.remove();
+  scene.appendChild(b);},700);
+
+/* ============ 时钟样式切换 ============ */
+const styleMap={stDream:'dream',stGlass:'glass',stPixel:'pixel'};
+function setStyle(s){
+  clockEl.classList.remove('glass','pixel');
+  document.body.classList.remove('sty-dream','sty-glass','sty-pixel');
+  if(s==='glass')clockEl.classList.add('glass');
+  if(s==='pixel')clockEl.classList.add('pixel');
+  document.body.classList.add('sty-'+s);
+  for(const id in styleMap)document.getElementById(id).classList.toggle('on',styleMap[id]===s);
+  try{localStorage.setItem('dc_style',s);}catch(e){}
+}
+for(const id in styleMap)document.getElementById(id).onclick=()=>setStyle(styleMap[id]);
+
+/* ============ 壁纸管理 ============ */
+const wallpaperEl=document.getElementById('wallpaper');
+const sceneEl=document.querySelector('.scene');
+const wpThumbs=document.getElementById('wpThumbs');
+let wpList=[];      // {id,url}
+let wpNext=1;
+let wpSel=0;        // 0 = 默认梦境场景
+function applyWallpaper(id){
+  wpSel=id;
+  document.querySelectorAll('.wpthumb').forEach(t=>t.classList.toggle('sel',t.dataset.id===String(id)));
+  if(id===0){wallpaperEl.style.display='none';sceneEl.classList.remove('wp-active');}
+  else{
+    const it=wpList.find(x=>x.id===id);
+    if(!it){applyWallpaper(0);return;}
+    wallpaperEl.style.backgroundImage=`url("${it.url}")`;
+    wallpaperEl.style.display='block';sceneEl.classList.add('wp-active');
+  }
+  try{localStorage.setItem('dc_wpsel',String(id));}catch(e){}
+}
+function addThumb(it){
+  const t=document.createElement('div');t.className='wpthumb';t.dataset.id=String(it.id);
+  t.style.backgroundImage=`url("${it.url}")`;t.title='点击应用 · 右上角×删除';
+  const del=document.createElement('span');del.className='del';del.textContent='×';t.appendChild(del);
+  t.onclick=e=>{if(e.target===del){e.stopPropagation();removeWallpaper(it.id);return;}applyWallpaper(it.id);};
+  wpThumbs.appendChild(t);
+}
+function removeWallpaper(id){
+  wpList=wpList.filter(x=>x.id!==id);
+  const t=wpThumbs.querySelector(`.wpthumb[data-id="${id}"]`);if(t)t.remove();
+  if(wpSel===id)applyWallpaper(0);
+  saveWps();
+}
+function saveWps(){try{localStorage.setItem('dc_wps',JSON.stringify(wpList));}catch(e){/* 图片过大超出存储配额，本次会话仍可用 */}}
+document.querySelector('.wpdefault').onclick=()=>applyWallpaper(0);
+document.getElementById('wpAdd').onclick=()=>document.getElementById('wpFile').click();
+document.getElementById('wpFile').onchange=e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  let pending=files.length,last=0;
+  files.forEach(file=>{
+    const r=new FileReader();
+    r.onload=()=>{const it={id:wpNext++,url:r.result};wpList.push(it);addThumb(it);last=it.id;
+      if(--pending===0){applyWallpaper(last);saveWps();}};
+    r.readAsDataURL(file);
+  });
+  e.target.value='';
+};
+/* 壁纸轮播 */
+let wpCycle=false,wpTimer=null;
+function wpOrder(){return [0,...wpList.map(x=>x.id)];}   // 含默认场景
+function nextWp(){const o=wpOrder();if(o.length<2)return;let i=o.indexOf(wpSel);if(i<0)i=0;applyWallpaper(o[(i+1)%o.length]);}
+function setCycle(on){
+  wpCycle=on;document.getElementById('wpCycle').classList.toggle('on',on);
+  clearInterval(wpTimer);if(on)wpTimer=setInterval(nextWp,15000);   // 每 15 秒切换
+  try{localStorage.setItem('dc_wpcycle',on?'1':'0');}catch(e){}
+}
+document.getElementById('wpCycle').onclick=()=>setCycle(!wpCycle);
+/* 恢复上次设置 */
+(function restore(){
+  try{
+    const raw=localStorage.getItem('dc_wps');
+    if(raw){wpList=JSON.parse(raw)||[];wpList.forEach(it=>{if(it.id>=wpNext)wpNext=it.id+1;addThumb(it);});}
+    setStyle(localStorage.getItem('dc_style')||'dream');
+    const sel=localStorage.getItem('dc_wpsel');
+    if(sel&&sel!=='0'&&wpList.some(it=>String(it.id)===sel))applyWallpaper(Number(sel));
+    if(localStorage.getItem('dc_wpcycle')==='1')setCycle(true);
+  }catch(e){setStyle('dream');}
+})();
+
+/* ============ 像素桌宠小猫 ============ */
+function catSVG(){
+  return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+    <g class="tail" fill="#f2a13c">
+      <rect x="4" y="15" width="3" height="3"/><rect x="2" y="12" width="3" height="3"/><rect x="2" y="9" width="3" height="3"/>
+    </g>
+    <g class="legb" fill="#e08c2a"><rect x="7" y="22" width="3" height="6"/><rect x="11" y="22" width="3" height="6"/></g>
+    <g class="petcore">
+      <rect x="6" y="14" width="15" height="8" fill="#f2a13c"/>
+      <rect x="6" y="20" width="15" height="2" fill="#ffe0b0"/>
+      <rect x="9" y="14" width="2" height="6" fill="#d67f22"/>
+      <rect x="13" y="14" width="2" height="6" fill="#d67f22"/>
+      <rect x="17" y="14" width="2" height="6" fill="#d67f22"/>
+      <rect x="19" y="9" width="10" height="10" fill="#f2a13c"/>
+      <rect x="19" y="6" width="3" height="3" fill="#f2a13c"/>
+      <rect x="26" y="6" width="3" height="3" fill="#f2a13c"/>
+      <rect x="20" y="7" width="1" height="1" fill="#ff8fae"/>
+      <rect x="27" y="7" width="1" height="1" fill="#ff8fae"/>
+      <rect x="24" y="12" width="2" height="2" fill="#26263e"/>
+      <rect x="27" y="15" width="2" height="2" fill="#ff8fae"/>
+    </g>
+    <g class="legf" fill="#f2a13c"><rect x="15" y="22" width="3" height="6"/><rect x="19" y="22" width="3" height="6"/></g>
+  </svg>`;
+}
+(function pet(){
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const el=document.createElement('div');el.className='pet';
+  el.innerHTML=`<div class="petbody">${catSVG()}</div>`;
+  document.body.appendChild(el);
+  const S=()=>el.offsetWidth||72;
+  let px=innerWidth*0.35,py=innerHeight*0.82,tx=px,ty=py,face=1,pauseUntil=0,visible=true;
+  function pick(){tx=rnd(20,innerWidth-S()-20);ty=rnd(innerHeight*0.5,innerHeight-S()-10);}
+  function frame(){
+    if(visible){
+      const now=performance.now();let moving=false;
+      if(now>=pauseUntil){
+        const dx=tx-px,dy=ty-py,d=Math.hypot(dx,dy);
+        if(d<2){pauseUntil=now+rnd(1200,4200);if(Math.random()<0.9)pick();}
+        else{moving=true;const sp=1.5;px+=dx/d*sp;py+=dy/d*sp;if(Math.abs(dx)>0.4)face=dx>0?1:-1;}
+      }
+      px=Math.max(0,Math.min(px,innerWidth-S()));py=Math.max(0,Math.min(py,innerHeight-S()));
+      el.style.transform=`translate(${px}px,${py}px) scaleX(${face})`;
+      el.classList.toggle('walking',moving);
+    }
+    requestAnimationFrame(frame);
+  }
+  pick();requestAnimationFrame(frame);
+  el.onclick=()=>{el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump');pauseUntil=performance.now()+600;};
+  const tgl=document.getElementById('petToggle');
+  tgl.onclick=()=>{visible=!visible;el.classList.toggle('hidden',!visible);tgl.classList.toggle('on',visible);
+    try{localStorage.setItem('dc_pet',visible?'1':'0');}catch(e){}};
+  try{if(localStorage.getItem('dc_pet')==='0'){visible=false;el.classList.add('hidden');tgl.classList.remove('on');}}catch(e){}
+})();
+</script>
+</body>
+</html>
