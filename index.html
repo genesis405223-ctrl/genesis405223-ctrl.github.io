@@ -158,6 +158,7 @@
 
   .flash .flip{animation:done 2s ease-in-out infinite;}
   @keyframes done{0%,100%{opacity:1}50%{opacity:0.5}}
+  .cdpaused .flip{opacity:0.5;transition:opacity .35s ease;}
 
   /* ===== 壁纸 ===== */
   .wallpaper{position:absolute;inset:0;z-index:2;display:none;
@@ -324,7 +325,7 @@ function render(hh,mm,ss){
 const days=['周日','周一','周二','周三','周四','周五','周六'];
 
 /* ============ 模式：时钟 / 倒计时 ============ */
-let mode='clock', cdRemain=0, cdRunning=false, cdEnd=0;
+let mode='clock', cdRemain=0, cdRunning=false, cdEnd=0, cdPaused=false, cdPauseMs=0;
 const clockEl=document.getElementById('clock');
 
 function loop(){
@@ -338,14 +339,17 @@ function loop(){
     let r;
     if(cdRunning){
       r=Math.ceil((cdEnd-Date.now())/1000);              // ceil：每个数字显示满一整秒，起止不跳秒
-      if(r<=0){r=0;cdRunning=false;cdRemain=0;clockEl.classList.add('flash');}  // 结束后停在 0
+      if(r<=0){r=0;cdRunning=false;cdPaused=false;cdRemain=0;clockEl.classList.add('flash');}  // 结束后停在 0
+    }else if(cdPaused){
+      r=Math.ceil(cdPauseMs/1000);                        // 暂停：显示冻结在当前剩余
     }else{
       r=cdRemain;
     }
     const hh=Math.floor(r/3600),mm=Math.floor(r%3600/60),ss=r%60;
     render(String(hh).padStart(2,'0'),String(mm).padStart(2,'0'),String(ss).padStart(2,'0'));
     title.textContent='COUNTDOWN';
-    date.textContent=clockEl.classList.contains('flash')?'⏰ 时间到！':(cdRunning?'倒计时进行中…':'倒计时已就绪');
+    date.textContent=clockEl.classList.contains('flash')?'⏰ 时间到！':(cdRunning?'倒计时进行中…':(cdPaused?'⏸ 已暂停 · 点击继续':'倒计时已就绪'));
+    clockEl.classList.toggle('cdpaused',cdPaused);
   }
 }
 setInterval(loop,250);loop();
@@ -353,16 +357,26 @@ setInterval(loop,250);loop();
 /* 模式切换 UI */
 const mClock=document.getElementById('mClock'),mCd=document.getElementById('mCd');
 const cdCtrl=document.querySelector('.cd-controls');
-mClock.onclick=()=>{mode='clock';cdRunning=false;clockEl.classList.remove('flash');
+mClock.onclick=()=>{mode='clock';cdRunning=false;cdPaused=false;clockEl.classList.remove('flash','cdpaused');
   mClock.classList.add('on');mCd.classList.remove('on');cdCtrl.style.display='none';};
 mCd.onclick=()=>{mode='countdown';mCd.classList.add('on');mClock.classList.remove('on');
   cdCtrl.style.display='inline-flex';setCd();};
-function setCd(){cdRemain=(+cdM.value||0)*60+(+cdS.value||0);cdRunning=false;clockEl.classList.remove('flash');loop();}
+function setCd(){cdRemain=(+cdM.value||0)*60+(+cdS.value||0);cdRunning=false;cdPaused=false;clockEl.classList.remove('flash','cdpaused');loop();}
 cdM.oninput=setCd;cdS.oninput=setCd;
 document.getElementById('cdStart').onclick=()=>{
   if(cdRemain<=0)setCd();if(cdRemain<=0)return;
-  clockEl.classList.remove('flash');cdEnd=Date.now()+cdRemain*1000;cdRunning=true;ensureAudio();loop();};
+  clockEl.classList.remove('flash','cdpaused');cdPaused=false;cdEnd=Date.now()+cdRemain*1000;cdRunning=true;ensureAudio();loop();};
 document.getElementById('cdReset').onclick=()=>{setCd();};
+/* 倒计时暂停/继续：倒计时进行中，单击屏幕任意处暂停，再次单击继续 */
+function toggleCdPause(){
+  if(mode!=='countdown'||clockEl.classList.contains('flash'))return;
+  if(cdRunning){cdPauseMs=Math.max(0,cdEnd-Date.now());cdRunning=false;cdPaused=true;loop();}
+  else if(cdPaused){cdEnd=Date.now()+cdPauseMs;cdRunning=true;cdPaused=false;loop();}
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('.panel')||e.target.closest('.pet'))return;   // 面板/桌宠上的点击不触发暂停
+  toggleCdPause();
+});
 
 /* ============ 背景音（纯 Web Audio 合成，无需本地文件，iPad/手机可用） ============ */
 // 电子篝火：滤波噪声 + 随机爆裂声。全程实时合成，不依赖任何音频文件。
